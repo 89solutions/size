@@ -59,7 +59,13 @@ Web UI:
 sizefinder --serve      # then open http://127.0.0.1:8000
 ```
 
-### Shops that block bots
+### Shops that don't allow automated checks
+
+Some retailers refuse automated requests. Those shops appear under **Check these yourself**, with a button that opens the product page so you can pick your size there.
+
+The app remembers each refusal for 7 days (in `blocked_shops.json`, inside a `.sizefinder` folder in your user folder) and doesn't ask that shop again in that time. Later searches go straight to the shops that answer. To try them all again, tick **Recheck shops that blocked earlier searches** in the web page, or pass `--recheck-blocked` on the command line.
+
+### Optional: real-browser retry
 
 Some retailers (often those behind Cloudflare) refuse plain HTTP requests. Install Playwright to retry them with a headless browser:
 

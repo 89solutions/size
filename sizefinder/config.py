@@ -50,6 +50,8 @@ class Settings:
     use_browser: bool
     timeout: float = 20.0
     immersive_lookups: int = 3   # how many Google Shopping products to expand into "all stores"
+    recheck_blocked: bool = False  # ignore the remembered list of shops that refuse automated checks
+    blocklist_path: Path | None = None  # None = ~/.sizefinder/blocked_shops.json
 
     @classmethod
     def from_env(cls) -> "Settings":

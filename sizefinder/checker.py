@@ -7,6 +7,7 @@ import logging
 import httpx
 
 from . import fetch
+from .blocklist import Blocklist
 from .extractors import ProductInfo, shopify, structured
 from .matching import colour_matches, product_score, size_matches
 from .models import Candidate, Query, Result, Stock
@@ -20,10 +21,12 @@ MAX_SHOPIFY_PRODUCTS = 6
 
 
 class Context:
-    def __init__(self, client: httpx.AsyncClient, browser: fetch.Browser | None, ai=None):
+    def __init__(self, client: httpx.AsyncClient, browser: fetch.Browser | None, ai=None,
+                 blocklist: Blocklist | None = None):
         self.client = client
         self.browser = browser
         self.ai = ai
+        self.blocklist = blocklist or Blocklist(path=None)
 
 
 def evaluate(info: ProductInfo, q: Query, shop: str) -> Result:
@@ -120,10 +123,30 @@ async def _check_shopify(ctx: Context, base: str, urls: list[str], q: Query, sho
     return results
 
 
+def _check_yourself(cands: list[Candidate], shop: str, q: Query, why: str) -> list[Result]:
+    """One "open this link and look" entry per product page Google gave us for the shop."""
+    want = f"size {q.size}" + (f" in {q.colour}" if q.colour else "")
+    return [Result(c.url, shop, Stock.CHECK_YOURSELF, c.title, c.price, method="",
+                   detail=f"{why} - open the page to check {want}")
+            for c in cands[:MAX_PAGES_PER_SHOP]]
+
+
 async def check_shop(ctx: Context, cands: list[Candidate], q: Query) -> list[Result]:
     shop = cands[0].source or domain(cands[0].url)
+    dom = domain(cands[0].url)
     urls = [c.url for c in cands]
+
+    since = ctx.blocklist.blocked_since(dom)
+    if since:
+        return _check_yourself(cands, shop, q, f"shop doesn't allow automated checks (seen {since:%d %b})")
+
     first = await _get_page(ctx, urls[0])
+    if first is not None and fetch.looks_blocked(first):
+        # Don't keep knocking: skip the rest of this shop now and for the next few days.
+        ctx.blocklist.add(dom)
+        return _check_yourself(cands, shop, q, "shop doesn't allow automated checks")
+    if first is not None and first.ok:
+        ctx.blocklist.remove(dom)
 
     if first is not None and first.ok and (shopify.is_shopify(first.text) or shopify.handle_from_url(first.url)):
         res = await _check_shopify(ctx, shopify.origin(first.url), [first.url] + urls[1:], q, shop)
@@ -136,9 +159,12 @@ async def check_shop(ctx: Context, cands: list[Candidate], q: Query) -> list[Res
         if page is None:
             results.append(Result(cand.url, shop, Stock.ERROR, cand.title, cand.price, detail="could not load page"))
             continue
-        if not page.ok or fetch.looks_blocked(page):
-            results.append(Result(cand.url, shop, Stock.UNKNOWN, cand.title, cand.price,
-                                  detail=f"shop blocked automated access (HTTP {page.status})"))
+        if fetch.looks_blocked(page):
+            results.extend(_check_yourself([cand], shop, q, "shop doesn't allow automated checks"))
+            continue
+        if not page.ok:
+            results.append(Result(cand.url, shop, Stock.ERROR, cand.title, cand.price,
+                                  detail=f"page didn't load (HTTP {page.status})"))
             continue
         info = structured.from_woocommerce(page.text, page.url) or structured.from_jsonld(page.text, page.url)
         if info and info.variants:

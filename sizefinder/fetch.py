@@ -51,14 +51,22 @@ async def get_json(client: httpx.AsyncClient, url: str, **kw):
         return None
 
 
+_BLOCK_PAGE_MARKERS = (
+    "just a moment...", "cf-chl-", "attention required! | cloudflare", "px-captcha",
+    "are you a robot", "pardon our interruption", "access to this page has been denied",
+)
+
+
 def looks_blocked(page: Page) -> bool:
-    if page.status in (401, 403, 429, 503):
+    """True if the shop refused us (as opposed to the page simply not existing)."""
+    if page.status in (401, 403, 429):
         return True
-    head = page.text[:4000].lower()
-    return any(s in head for s in (
-        "just a moment...", "cf-chl", "attention required", "access denied",
-        "captcha", "px-captcha", "are you a robot",
-    ))
+    # A real product page is big; a "you've been blocked" page is small. Don't
+    # flag a normal page just because it loads reCAPTCHA for its newsletter box.
+    if len(page.text) > 60_000:
+        return False
+    low = page.text[:20_000].lower()
+    return any(m in low for m in _BLOCK_PAGE_MARKERS)
 
 
 class Browser:

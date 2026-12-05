@@ -11,7 +11,7 @@ from .models import Query
 from .pipeline import run
 
 ICON = {"in_stock": "✅ IN STOCK", "out_of_stock": "❌ sold out", "size_not_listed": "➖ no size",
-        "not_found": "· not here", "unknown": "? unknown", "error": "! error"}
+        "not_found": "· not here", "check_yourself": "👀 check", "unknown": "? unknown", "error": "! error"}
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -23,6 +23,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--url", action="append", dest="urls", help="check this product page instead of searching (repeatable)")
     p.add_argument("--all", action="store_true", help="also list shops that don't have it")
     p.add_argument("--browser", action="store_true", help="retry bot-blocked pages with headless Chromium")
+    p.add_argument("--recheck-blocked", action="store_true",
+                   help="try shops again even if they refused automated checks in the last 7 days")
     p.add_argument("--serve", action="store_true", help="start the web UI instead")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -39,12 +41,14 @@ def main(argv: list[str] | None = None) -> None:
     s = Settings.from_env()
     if a.browser:
         s.use_browser = True
+    s.recheck_blocked = a.recheck_blocked
     q = Query(a.product, a.size, a.colour, a.country or s.country)
     asyncio.run(_print(q, s, a.urls, a.all))
 
 
 async def _print(q: Query, s: Settings, urls, show_all: bool) -> None:
     found = checked = 0
+    check_yourself: list[dict] = []
     async for ev in run(q, s, urls):
         t = ev["type"]
         if t == "status":
@@ -58,13 +62,22 @@ async def _print(q: Query, s: Settings, urls, show_all: bool) -> None:
             checked += 1
             if ev["status"] == "in_stock":
                 found += 1
+            if ev["status"] == "check_yourself":
+                check_yourself.append(ev)
+                continue
             if show_all or ev["status"] in ("in_stock", "unknown"):
                 price = f"  {ev['price']}" if ev.get("price") else ""
                 print(f"{ICON[ev['status']]:<12} {ev['shop'][:28]:<28}{price}\n"
                       f"             {ev['title'][:80]}\n"
                       f"             {ev['url']}\n"
                       f"             {ev['detail']} [{ev['method'] or '-'}]\n")
-    print(f"{found} in stock out of {checked} listings checked.", file=sys.stderr)
+    if check_yourself:
+        print(f"👀 Check these yourself - the shops don't allow automated checks:\n")
+        for ev in check_yourself:
+            price = f"  {ev['price']}" if ev.get("price") else ""
+            print(f"   {ev['shop'][:40]}{price}\n   {ev['url']}\n")
+    print(f"{found} in stock, {len(check_yourself)} to check yourself, "
+          f"out of {checked} listings.", file=sys.stderr)
 
 
 if __name__ == "__main__":

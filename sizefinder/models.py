@@ -9,7 +9,8 @@ class Stock(str, Enum):
     OUT_OF_STOCK = "out_of_stock"  # size is listed but sold out
     SIZE_NOT_LISTED = "size_not_listed"  # product found, but that size isn't offered
     NOT_FOUND = "not_found"        # page/site doesn't seem to sell this product
-    UNKNOWN = "unknown"            # couldn't tell (no structured data, page blocked, ...)
+    CHECK_YOURSELF = "check_yourself"  # shop refuses automated checks: open the link to look
+    UNKNOWN = "unknown"            # couldn't tell (no structured data, ...)
     ERROR = "error"
 
 

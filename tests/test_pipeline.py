@@ -34,8 +34,12 @@ LD = {"@type": "ProductGroup", "name": "Dr. Martens 1460 Vegan Brown", "hasVaria
      "offers": {"@type": "Offer", "price": "149", "priceCurrency": "GBP", "availability": "InStock"}}]}
 
 
+HITS: list[str] = []
+
+
 def handler(req: httpx.Request) -> httpx.Response:
     u = req.url
+    HITS.append(u.host)
     if u.host == "serpapi.com":
         eng = u.params["engine"]
         body = {"google_shopping": SHOPPING, "google": ORGANIC, "google_immersive_product": IMMERSIVE}[eng]
@@ -66,11 +70,12 @@ def handler(req: httpx.Request) -> httpx.Response:
 
 
 @pytest.fixture
-def settings(monkeypatch):
+def settings(monkeypatch, tmp_path):
+    HITS.clear()
     monkeypatch.setattr(fetch, "make_client",
                         lambda timeout=20: httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=True))
     return Settings(serpapi_key="test", anthropic_enabled=False, llm_model="x", country="uk",
-                    concurrency=4, use_browser=False)
+                    concurrency=4, use_browser=False, blocklist_path=tmp_path / "blocked.json")
 
 
 async def test_end_to_end(settings):
@@ -84,7 +89,28 @@ async def test_end_to_end(settings):
     assert res["https://shopify-store.example/products/1460-vegan-black"]["status"] == "not_found"  # wrong colour
     assert res["https://second.example/products/dm-1460-vegan-brown"]["status"] == "out_of_stock"
     assert res["https://bigretail.example/1460-vegan-brown.html"]["status"] == "in_stock"
-    assert res["https://blocked.example/p/1460"]["status"] == "unknown"
+    blocked = res["https://blocked.example/p/1460"]
+    assert blocked["status"] == "check_yourself" and "size 12 in brown" in blocked["detail"]
+    # ordering inside the stream: check-yourself results are reported, not dropped
+    assert sum(e["type"] == "result" and e["status"] == "check_yourself" for e in events) == 1
+
+
+async def test_blocked_shop_is_remembered(settings):
+    q = Query("Dr Martens 1460 vegan boots", "12", "brown")
+    _ = [e async for e in pipeline.run(q, settings)]
+    assert HITS.count("blocked.example") == 1
+    assert "blocked.example" in (settings.blocklist_path.read_text())
+
+    HITS.clear()
+    events = [e async for e in pipeline.run(q, settings)]
+    assert HITS.count("blocked.example") == 0  # skipped, not re-requested
+    r = next(e for e in events if e["type"] == "result" and "blocked.example" in e["url"])
+    assert r["status"] == "check_yourself" and "seen" in r["detail"]
+
+    HITS.clear()
+    settings.recheck_blocked = True
+    _ = [e async for e in pipeline.run(q, settings)]
+    assert HITS.count("blocked.example") == 1
 
 
 async def test_direct_urls_without_key(settings):

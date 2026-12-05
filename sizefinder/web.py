@@ -27,8 +27,10 @@ async def api_search(
     colour: str | None = None,
     country: str | None = None,
     url: list[str] | None = Q(None),
+    recheck: bool = False,
 ):
     s = Settings.from_env()
+    s.recheck_blocked = recheck
     q = Query(product, size, colour or None, country or s.country)
 
     async def events():

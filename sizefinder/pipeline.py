@@ -7,6 +7,7 @@ from collections import OrderedDict
 from typing import AsyncIterator
 
 from . import fetch
+from .blocklist import DEFAULT_PATH, Blocklist
 from .checker import Context, check_shop
 from .config import Settings
 from .models import Candidate, Query, Result, Stock
@@ -14,8 +15,8 @@ from .search import domain, search
 
 log = logging.getLogger(__name__)
 
-RANK = {Stock.IN_STOCK: 0, Stock.UNKNOWN: 1, Stock.OUT_OF_STOCK: 2, Stock.SIZE_NOT_LISTED: 3,
-        Stock.NOT_FOUND: 4, Stock.ERROR: 5}
+RANK = {Stock.IN_STOCK: 0, Stock.CHECK_YOURSELF: 1, Stock.UNKNOWN: 2, Stock.OUT_OF_STOCK: 3,
+        Stock.SIZE_NOT_LISTED: 4, Stock.NOT_FOUND: 5, Stock.ERROR: 6}
 
 
 def group_by_shop(cands: list[Candidate]) -> list[list[Candidate]]:
@@ -28,6 +29,7 @@ def group_by_shop(cands: list[Candidate]) -> list[list[Candidate]]:
 async def run(q: Query, settings: Settings, urls: list[str] | None = None) -> AsyncIterator[dict]:
     """Yield progress events: status, candidates, result (one per product checked), done."""
     browser = fetch.Browser() if settings.use_browser else None
+    blocklist = Blocklist(settings.blocklist_path or DEFAULT_PATH, ignore=settings.recheck_blocked)
     ai = None
     if settings.anthropic_enabled:
         try:
@@ -54,7 +56,7 @@ async def run(q: Query, settings: Settings, urls: list[str] | None = None) -> As
             groups = group_by_shop(cands)
             yield {"type": "candidates", "shops": [domain(g[0].url) for g in groups], "count": len(cands)}
 
-            ctx = Context(client, browser, ai)
+            ctx = Context(client, browser, ai, blocklist)
             sem = asyncio.Semaphore(settings.concurrency)
 
             async def one(group: list[Candidate]) -> list[Result]:
@@ -71,5 +73,6 @@ async def run(q: Query, settings: Settings, urls: list[str] | None = None) -> As
                     yield {"type": "result", **r.to_dict()}
             yield {"type": "done"}
         finally:
+            blocklist.save()
             if browser:
                 await browser.close()

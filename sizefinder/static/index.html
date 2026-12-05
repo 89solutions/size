@@ -37,6 +37,13 @@
   .unknown .pill, .error .pill { color:var(--warn); } .not_found .pill { color:var(--muted); }
   details summary { cursor:pointer; color:var(--muted); margin-top:16px; }
   .empty { color:var(--muted); font-style:italic; }
+  .note { color:var(--muted); font-size:13px; margin:-4px 0 8px; }
+  .opt { grid-column:1/-1; color:var(--muted); font-size:13px; display:flex; gap:6px; align-items:center; }
+  .opt input { padding:0; }
+  .check_yourself .pill { color:var(--warn); }
+  .open { grid-column:1/-1; margin-top:6px; }
+  .open a { display:inline-block; padding:6px 12px; border-radius:8px; background:var(--warnbg); color:var(--ink);
+            text-decoration:none; font-weight:600; font-size:13px; border:1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -48,19 +55,23 @@
     <input name="size" placeholder="Size, e.g. 12" required>
     <input name="colour" placeholder="Colour (optional)">
     <button id="go">Find</button>
+    <label class="opt"><input type="checkbox" name="recheck" value="true"> Recheck shops that blocked earlier searches</label>
   </form>
   <div id="status"></div>
   <div class="bar"><i id="prog"></i></div>
 
   <h2>In stock</h2>
   <div id="yes"><p class="empty">Nothing yet.</p></div>
+  <h2>Check these yourself</h2>
+  <p class="note">These shops don't allow automated checks. Open each link and pick your size.</p>
+  <div id="manual"><p class="empty">Nothing yet.</p></div>
   <h2>Couldn't confirm</h2>
   <div id="maybe"><p class="empty">Nothing yet.</p></div>
   <details><summary>Not available (<span id="nocount">0</span>)</summary><div id="no"></div></details>
 </main>
 <script>
 const LABEL = {in_stock:"in stock", out_of_stock:"sold out", size_not_listed:"size not offered",
-               not_found:"not this product", unknown:"unknown", error:"error"};
+               not_found:"not this product", check_yourself:"check yourself", unknown:"unknown", error:"error"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let es, total = 0, done = new Set();
@@ -72,7 +83,8 @@ function card(r) {
     <div class="price">${esc(r.price || "")}</div>
     <div class="title"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a></div>
     <div class="detail">${esc(r.detail)}${r.method ? " · via " + esc(r.method) : ""}${
-      r.status !== "in_stock" && r.sizes_in_stock?.length ? " · in stock: " + esc(r.sizes_in_stock.slice(0,12).join(", ")) : ""}</div>`;
+      r.status !== "in_stock" && r.sizes_in_stock?.length ? " · in stock: " + esc(r.sizes_in_stock.slice(0,12).join(", ")) : ""}</div>${
+      r.status === "check_yourself" ? `<div class="open"><a href="${esc(r.url)}" target="_blank" rel="noopener">Open ${esc(r.shop)} →</a></div>` : ""}`;
   return el;
 }
 function add(box, el) { const e = box.querySelector(".empty"); if (e) e.remove(); box.appendChild(el); }
@@ -80,7 +92,7 @@ function add(box, el) { const e = box.querySelector(".empty"); if (e) e.remove()
 $("f").onsubmit = e => {
   e.preventDefault();
   if (es) es.close();
-  for (const id of ["yes","maybe"]) $(id).innerHTML = '<p class="empty">Nothing yet.</p>';
+  for (const id of ["yes","manual","maybe"]) $(id).innerHTML = '<p class="empty">Nothing yet.</p>';
   $("no").innerHTML = ""; $("nocount").textContent = "0"; $("prog").style.width = "0";
   total = 0; done = new Set();
   const params = new URLSearchParams(new FormData(e.target));
@@ -95,12 +107,15 @@ $("f").onsubmit = e => {
       done.add(new URL(ev.url).host);
       $("prog").style.width = Math.min(100, 100 * done.size / Math.max(total, 1)) + "%";
       if (ev.status === "in_stock") add($("yes"), card(ev));
+      else if (ev.status === "check_yourself") add($("manual"), card(ev));
       else if (ev.status === "unknown" || ev.status === "error") add($("maybe"), card(ev));
       else { $("no").appendChild(card(ev)); $("nocount").textContent = $("no").children.length; }
     }
     if (ev.type === "done") {
       const n = $("yes").querySelectorAll(".card").length;
-      $("status").textContent = `Done. ${n} listing${n === 1 ? "" : "s"} in stock in your size.`;
+      const m = $("manual").querySelectorAll(".card").length;
+      $("status").textContent = `Done. ${n} listing${n === 1 ? "" : "s"} in stock in your size` +
+        (m ? `, ${m} to check yourself.` : ".");
       $("prog").style.width = "100%"; es.close(); $("go").disabled = false;
     }
   };
