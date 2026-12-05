@@ -42,7 +42,11 @@ async def run(q: Query, settings: Settings, urls: list[str] | None = None) -> As
                 cands = [Candidate(u, origin="manual") for u in urls]
             else:
                 if not settings.serpapi_key:
-                    yield {"type": "error", "message": "SERPAPI_KEY is not set (see .env.example), or pass URLs to check directly."}
+                    from .config import env_file_candidates
+                    looked = ", ".join(str(p) for p in env_file_candidates() if p.name == ".env")
+                    yield {"type": "error", "message": (
+                        "SERPAPI_KEY is not set. Put a line like SERPAPI_KEY=your_key in a file named .env "
+                        f"(looked in: {looked}), or pass URLs to check directly.")}
                     return
                 yield {"type": "status", "message": "Searching Google…"}
                 cands = await search(client, q, settings.serpapi_key, settings.immersive_lookups)

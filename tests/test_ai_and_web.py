@@ -34,3 +34,13 @@ def test_web_index_and_missing_key(monkeypatch):
     assert "Size Finder" in c.get("/").text
     r = c.get("/api/search", params={"product": "boots", "size": "12"})
     assert "SERPAPI_KEY is not set" in r.text
+
+
+def test_dotenv_windows_quirks(tmp_path, monkeypatch):
+    from sizefinder.config import _load_dotenv
+    monkeypatch.delenv("SERPAPI_KEY", raising=False)
+    f = tmp_path / ".env.txt"
+    f.write_bytes("﻿serpapi_key = \"abc123\" \r\n# comment\r\n".encode("utf-8"))
+    _load_dotenv([f])
+    import os
+    assert os.environ["SERPAPI_KEY"] == "abc123"

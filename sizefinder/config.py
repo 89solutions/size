@@ -5,16 +5,39 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-def _load_dotenv(path: Path = Path(".env")) -> None:
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+
+def env_file_candidates() -> list[Path]:
+    """Where we look for settings: the current folder, then the project folder.
+
+    `.env.txt` is accepted too, because Windows Notepad adds `.txt` and hides it.
+    """
+    out = []
+    for d in (Path.cwd(), PROJECT_DIR):
+        for name in (".env", ".env.txt"):
+            p = d / name
+            if p not in out:
+                out.append(p)
+    return out
+
+
+def _load_dotenv(paths: list[Path] | None = None) -> None:
     """Minimal .env loader so the app works without python-dotenv."""
-    if not path.exists():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
+    for path in paths if paths is not None else env_file_candidates():
+        if not path.is_file():
             continue
-        k, v = line.split("=", 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        # utf-8-sig drops the byte-order mark some Windows editors add
+        for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            line = line.strip()
+            if line.lower().startswith("export "):
+                line = line[7:].strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            v = v.strip().strip('"').strip("'").strip()
+            if v:
+                os.environ.setdefault(k.strip().upper(), v)
 
 
 @dataclass
