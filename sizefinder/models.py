@@ -20,6 +20,7 @@ class Query:
     size: str                  # e.g. "12" or "UK 12"
     colour: str | None = None  # e.g. "brown"
     country: str = "uk"
+    department: str | None = None  # "men", "women", "kids" or None for any
 
 
 @dataclass

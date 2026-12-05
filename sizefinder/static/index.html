@@ -16,9 +16,9 @@
   main { max-width:860px; margin:0 auto; padding:32px 20px 64px; }
   h1 { font-size:24px; margin:0 0 4px; }
   .sub { color:var(--muted); margin:0 0 20px; }
-  form { display:grid; grid-template-columns: 1fr 110px 140px auto; gap:8px; }
+  form { display:grid; grid-template-columns: 1fr 90px 130px 120px auto; gap:8px; }
   @media (max-width:640px) { form { grid-template-columns:1fr 1fr; } form .product { grid-column:1/-1; } }
-  input, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  input, button, select { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
   button { background:var(--ink); color:var(--bg); border:0; cursor:pointer; font-weight:600; }
   button:disabled { opacity:.5; cursor:default; }
   #status { margin:18px 0 8px; color:var(--muted); min-height:1.4em; }
@@ -54,6 +54,12 @@
     <input class="product" name="product" placeholder="Product, e.g. Dr Martens 1460 vegan boots" required>
     <input name="size" placeholder="Size, e.g. 12" required>
     <input name="colour" placeholder="Colour (optional)">
+    <select name="dept" aria-label="Who for">
+      <option value="">Anyone</option>
+      <option value="men">Men's</option>
+      <option value="women">Women's</option>
+      <option value="kids">Children's</option>
+    </select>
     <button id="go">Find</button>
     <label class="opt"><input type="checkbox" name="recheck" value="true"> Recheck shops that blocked earlier searches</label>
   </form>

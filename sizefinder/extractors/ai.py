@@ -10,7 +10,7 @@ import re
 
 from bs4 import BeautifulSoup
 
-from ..matching import parse_sizes
+from ..matching import DEPT_LABEL, parse_sizes
 from ..models import Query
 
 log = logging.getLogger(__name__)
@@ -25,13 +25,15 @@ SCHEMA = {
         "matches_product": {"type": "boolean", "description": "Is this the product the shopper asked for (ignoring colour and size)?"},
         "colour_on_page": {"type": "string", "description": "Colour of the product shown, or empty string"},
         "colour_matches": {"type": "string", "enum": ["yes", "no", "unclear"]},
+        "department_matches": {"type": "string", "enum": ["yes", "no", "unclear"],
+                               "description": "Is the product for the requested department (men's/women's/children's)? 'yes' if none was requested or it is unisex"},
         "size_status": {"type": "string", "enum": ["in_stock", "out_of_stock", "not_offered", "unknown"]},
         "sizes_in_stock": {"type": "array", "items": {"type": "string"}},
         "price": {"type": "string", "description": "Price with currency, or empty string"},
         "evidence": {"type": "string", "description": "One short sentence citing what on the page shows this"},
     },
     "required": ["is_product_page", "product_title", "matches_product", "colour_on_page", "colour_matches",
-                 "size_status", "sizes_in_stock", "price", "evidence"],
+                 "department_matches", "size_status", "sizes_in_stock", "price", "evidence"],
     "additionalProperties": False,
 }
 
@@ -44,7 +46,9 @@ SYSTEM = (
     "size is out of stock. Only answer in_stock when the page actually shows that size as selectable or "
     "the data marks it available; when the evidence is missing or ambiguous, answer unknown. "
     "Unless the shopper names a size system, treat a bare shoe size as UK sizing, and a UK size can be "
-    "listed alongside EU/US equivalents."
+    "listed alongside EU/US equivalents. If the shopper asks for men's, women's or children's, a product "
+    "clearly made for a different group does not match; unisex products match men's and women's, and a "
+    "children's size picker (e.g. 'junior' or 'kids' sizes) is not an adult size."
 )
 
 
@@ -108,7 +112,8 @@ class AIReader:
     async def read(self, html: str, url: str, q: Query) -> dict | None:
         digest, truncated = page_digest(html)
         ask = (
-            f"Shopper wants: {q.product}\nColour: {q.colour or 'any'}\nSize: {q.size}\nPage URL: {url}\n"
+            f"Shopper wants: {q.product}\nFor: {DEPT_LABEL.get(q.department, 'anyone')}\n"
+            f"Colour: {q.colour or 'any'}\nSize: {q.size}\nPage URL: {url}\n"
             + ("(The digest below was cut short at the size limit.)\n" if truncated else "")
             + "\n<page_digest>\n" + digest + "\n</page_digest>"
         )

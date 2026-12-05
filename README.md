@@ -16,6 +16,8 @@ sizefinder "Dr Martens 1460 vegan boots" --size 12 --colour brown
    | Anything else (optional) | Claude reads the page's size picker and says whether your size can be bought |
 3. **Report**: results stream in as each shop finishes. Shops with your size come first, then shops where stock couldn't be confirmed, then the rest.
 
+Choose **Men's**, **Women's** or **Children's** (or `--for men|women|kids` on the command line) to search that department. Listings clearly made for a different group are ruled out, and so are children's size options in an adult search, because a kids' UK 12 is a much smaller shoe than an adult UK 12. Unisex listings, and listings that don't say who they're for, are still checked. If you type "womens" or "kids" in the product name, the app picks that up without needing the option.
+
 Sizes match strictly: `12` matches `12`, `UK 12` and `UK 12 / EU 47`. It doesn't match `12.5`, `EU 12`, or `US 12` when you asked for `UK 12`. Colour is checked against the variant's colour or, if there isn't one, the listing title.
 
 ## Setup

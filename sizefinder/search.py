@@ -40,7 +40,10 @@ def _unwrap_google(url: str) -> str:
 
 
 def build_search_text(q: Query) -> str:
+    from .matching import normalize_department
     parts = [q.product]
+    if q.department and normalize_department(q.product) != q.department:
+        parts.insert(0, {"men": "mens", "women": "womens", "kids": "kids"}[q.department])
     if q.colour and q.colour.lower() not in q.product.lower():
         parts.append(q.colour)
     return " ".join(parts)

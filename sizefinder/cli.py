@@ -7,6 +7,7 @@ import logging
 import sys
 
 from .config import Settings
+from .matching import normalize_department
 from .models import Query
 from .pipeline import run
 
@@ -19,6 +20,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("product", nargs="?", help='e.g. "Dr Martens 1460 vegan boots"')
     p.add_argument("--size", "-s", help='e.g. 12 or "UK 12"')
     p.add_argument("--colour", "--color", "-c")
+    p.add_argument("--for", dest="dept", metavar="WHO",
+                   help="men, women or kids (default: worked out from the product text, else any)")
     p.add_argument("--country", default=None, help="Google country code, default uk")
     p.add_argument("--url", action="append", dest="urls", help="check this product page instead of searching (repeatable)")
     p.add_argument("--all", action="store_true", help="also list shops that don't have it")
@@ -42,7 +45,10 @@ def main(argv: list[str] | None = None) -> None:
     if a.browser:
         s.use_browser = True
     s.recheck_blocked = a.recheck_blocked
-    q = Query(a.product, a.size, a.colour, a.country or s.country)
+    dept = normalize_department(a.dept) if a.dept else normalize_department(a.product)
+    if a.dept and not dept:
+        p.error("--for must be men, women or kids")
+    q = Query(a.product, a.size, a.colour, a.country or s.country, dept)
     asyncio.run(_print(q, s, a.urls, a.all))
 
 

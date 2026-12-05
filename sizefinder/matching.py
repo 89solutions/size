@@ -74,8 +74,19 @@ def size_matches(wanted: str, label: str | None) -> bool:
 
 
 _WORD = re.compile(r"[a-z0-9]+")
-_STOP = {"the", "and", "for", "with", "in", "of", "a", "mens", "men", "womens", "women",
-         "unisex", "shoes", "shoe", "boot", "boots"}
+# Words that say who a product is for. Matched as whole words, so "men" never
+# matches inside "women".
+DEPT_WORDS = {
+    "men": {"men", "mens", "man", "mans", "gents", "gent", "male"},
+    "women": {"women", "womens", "woman", "womans", "ladies", "lady", "wmns", "female"},
+    "kids": {"kids", "kid", "child", "children", "childrens", "childs", "junior", "juniors", "jnr", "jr",
+             "youth", "infant", "infants", "toddler", "toddlers", "boys", "girls", "baby", "babies"},
+}
+ADULT_WORDS = {"unisex", "adult", "adults"}
+DEPT_LABEL = {"men": "men's", "women": "women's", "kids": "children's"}
+
+_STOP = {"the", "and", "for", "with", "in", "of", "a", "shoes", "shoe", "boot", "boots",
+         *ADULT_WORDS, *(w for ws in DEPT_WORDS.values() for w in ws)}
 
 
 def words(text: str | None) -> list[str]:
@@ -108,3 +119,43 @@ def product_score(product: str, *texts: str | None) -> float:
     def hit(t: str) -> bool:
         return t in have or t.rstrip("s") in have or (t + "s") in have
     return sum(hit(t) for t in terms) / len(terms)
+
+
+def normalize_department(text: str | None) -> str | None:
+    """'Mens', "men's", 'ladies', 'children' ... -> 'men' / 'women' / 'kids' (None = any)."""
+    if not text:
+        return None
+    found = departments(text)
+    return next(iter(found)) if len(found) == 1 else None
+
+
+def departments(text: str | None, title: bool = False) -> set[str]:
+    """Which departments a piece of text names. Adds 'adult' for unisex/adult."""
+    toks = set(words(text))
+    found = {d for d, ws in DEPT_WORDS.items() if toks & ws}
+    if title and "j" in toks:  # e.g. Dr Martens "1460 J" = junior
+        found.add("kids")
+    if toks & ADULT_WORDS:
+        found.add("adult")
+    return found
+
+
+def department_matches(wanted: str | None, title: str | None, extra: str | None = None) -> bool | None:
+    """True/False if the listing says who it's for; None if it doesn't say.
+
+    Checks the title/URL first, then weaker hints such as tags. Unisex products
+    match men's and women's; a listing naming several departments matches each.
+    """
+    if not wanted:
+        return True
+    for text, is_title in ((title, True), (extra, False)):
+        found = departments(text, title=is_title)
+        if not found:
+            continue
+        if wanted in found:
+            return True
+        if "adult" in found:
+            return wanted != "kids"
+        if found & set(DEPT_WORDS):
+            return False
+    return None

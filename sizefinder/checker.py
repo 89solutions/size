@@ -9,7 +9,7 @@ import httpx
 from . import fetch
 from .blocklist import Blocklist
 from .extractors import ProductInfo, shopify, structured
-from .matching import colour_matches, product_score, size_matches
+from .matching import DEPT_LABEL, colour_matches, department_matches, product_score, size_matches
 from .models import Candidate, Query, Result, Stock
 from .search import build_search_text, domain
 
@@ -34,7 +34,16 @@ def evaluate(info: ProductInfo, q: Query, shop: str) -> Result:
     base = Result(url=info.url, shop=shop, status=Stock.UNKNOWN, title=info.title,
                   price=info.price, method=info.method)
 
+    if q.department:
+        title_text = " ".join(filter(None, [info.title, info.url]))
+        if department_matches(q.department, title_text, info.extra_text) is False:
+            base.status = Stock.NOT_FOUND
+            base.detail = f"not a {DEPT_LABEL[q.department]} listing"
+            return base
+
     pool = info.variants
+    if q.department:  # e.g. drop "UK 12 Junior" variants from an adult search
+        pool = [v for v in pool if department_matches(q.department, f"{v.label} {v.size or ''}") is not False]
     colour_vals = [v for v in pool if v.colour]
     if q.colour and colour_vals:
         pool = [v for v in pool if colour_matches(q.colour, v.colour)]
@@ -80,7 +89,7 @@ def _from_ai(data: dict, url: str, shop: str, q: Query) -> Result:
         "not_offered": Stock.SIZE_NOT_LISTED, "unknown": Stock.UNKNOWN,
     }[data.get("size_status", "unknown")]
     colour = {"yes": True, "no": False}.get(data.get("colour_matches"))
-    if not data.get("is_product_page") or not data.get("matches_product"):
+    if not data.get("is_product_page") or not data.get("matches_product") or data.get("department_matches") == "no":
         status = Stock.NOT_FOUND
     elif q.colour and colour is False:
         status = Stock.NOT_FOUND
