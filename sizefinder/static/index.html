@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Size Finder</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1c1c1c; --muted:#6b6b6b; --line:#e4e2dd;
+          --ok:#1f7a3f; --okbg:#e5f4ea; --bad:#9a3b2f; --warn:#8a6a12; --warnbg:#fbf3dc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151515; --card:#1f1f1f; --ink:#ececec; --muted:#9a9a9a; --line:#333;
+            --ok:#6fcf8e; --okbg:#1d3326; --bad:#e08a7d; --warn:#e2c162; --warnbg:#3a321a; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:860px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  form { display:grid; grid-template-columns: 1fr 110px 140px auto; gap:8px; }
+  @media (max-width:640px) { form { grid-template-columns:1fr 1fr; } form .product { grid-column:1/-1; } }
+  input, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  button { background:var(--ink); color:var(--bg); border:0; cursor:pointer; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { margin:18px 0 8px; color:var(--muted); min-height:1.4em; }
+  .bar { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-bottom:16px; }
+  .bar i { display:block; height:100%; width:0; background:var(--ok); transition:width .3s; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:24px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px;
+          display:grid; grid-template-columns: 1fr auto; gap:2px 12px; }
+  .card.in_stock { border-color:var(--ok); background:var(--okbg); }
+  .shop { font-weight:600; }
+  .price { font-weight:600; text-align:right; }
+  .title, .detail { grid-column:1/-1; color:var(--muted); font-size:13px; }
+  .title a { color:inherit; }
+  .pill { font-size:12px; padding:1px 8px; border-radius:99px; margin-left:6px; border:1px solid currentColor; }
+  .in_stock .pill { color:var(--ok); } .out_of_stock .pill, .size_not_listed .pill { color:var(--bad); }
+  .unknown .pill, .error .pill { color:var(--warn); } .not_found .pill { color:var(--muted); }
+  details summary { cursor:pointer; color:var(--muted); margin-top:16px; }
+  .empty { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Size Finder</h1>
+  <p class="sub">Searches Google for the product, then checks each shop for your exact size and colour.</p>
+  <form id="f">
+    <input class="product" name="product" placeholder="Product, e.g. Dr Martens 1460 vegan boots" required>
+    <input name="size" placeholder="Size, e.g. 12" required>
+    <input name="colour" placeholder="Colour (optional)">
+    <button id="go">Find</button>
+  </form>
+  <div id="status"></div>
+  <div class="bar"><i id="prog"></i></div>
+
+  <h2>In stock</h2>
+  <div id="yes"><p class="empty">Nothing yet.</p></div>
+  <h2>Couldn't confirm</h2>
+  <div id="maybe"><p class="empty">Nothing yet.</p></div>
+  <details><summary>Not available (<span id="nocount">0</span>)</summary><div id="no"></div></details>
+</main>
+<script>
+const LABEL = {in_stock:"in stock", out_of_stock:"sold out", size_not_listed:"size not offered",
+               not_found:"not this product", unknown:"unknown", error:"error"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let es, total = 0, done = new Set();
+
+function card(r) {
+  const el = document.createElement("div");
+  el.className = "card " + r.status;
+  el.innerHTML = `<div class="shop">${esc(r.shop)}<span class="pill">${LABEL[r.status]}</span></div>
+    <div class="price">${esc(r.price || "")}</div>
+    <div class="title"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a></div>
+    <div class="detail">${esc(r.detail)}${r.method ? " · via " + esc(r.method) : ""}${
+      r.status !== "in_stock" && r.sizes_in_stock?.length ? " · in stock: " + esc(r.sizes_in_stock.slice(0,12).join(", ")) : ""}</div>`;
+  return el;
+}
+function add(box, el) { const e = box.querySelector(".empty"); if (e) e.remove(); box.appendChild(el); }
+
+$("f").onsubmit = e => {
+  e.preventDefault();
+  if (es) es.close();
+  for (const id of ["yes","maybe"]) $(id).innerHTML = '<p class="empty">Nothing yet.</p>';
+  $("no").innerHTML = ""; $("nocount").textContent = "0"; $("prog").style.width = "0";
+  total = 0; done = new Set();
+  const params = new URLSearchParams(new FormData(e.target));
+  $("go").disabled = true;
+  es = new EventSource("/api/search?" + params);
+  es.onmessage = m => {
+    const ev = JSON.parse(m.data);
+    if (ev.type === "status") $("status").textContent = ev.message;
+    if (ev.type === "error") { $("status").textContent = "⚠ " + ev.message; es.close(); $("go").disabled = false; }
+    if (ev.type === "candidates") { total = ev.shops.length; $("status").textContent = `Checking ${total} shops…`; }
+    if (ev.type === "result") {
+      done.add(new URL(ev.url).host);
+      $("prog").style.width = Math.min(100, 100 * done.size / Math.max(total, 1)) + "%";
+      if (ev.status === "in_stock") add($("yes"), card(ev));
+      else if (ev.status === "unknown" || ev.status === "error") add($("maybe"), card(ev));
+      else { $("no").appendChild(card(ev)); $("nocount").textContent = $("no").children.length; }
+    }
+    if (ev.type === "done") {
+      const n = $("yes").querySelectorAll(".card").length;
+      $("status").textContent = `Done. ${n} listing${n === 1 ? "" : "s"} in stock in your size.`;
+      $("prog").style.width = "100%"; es.close(); $("go").disabled = false;
+    }
+  };
+  es.onerror = () => { $("status").textContent = "Connection lost."; es.close(); $("go").disabled = false; };
+};
+</script>
+</body>
+</html>
