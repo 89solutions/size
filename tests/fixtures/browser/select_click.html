@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Dr Martens 1460 Vegan Boots - Brown</title><style>.sr{position:absolute;opacity:0;width:1px;height:1px} .sizes button,.sizes label{display:inline-block;padding:6px;margin:2px;border:1px solid #999}</style></head><body><h1>Dr. Martens 1460 Vegan Boots</h1><nav class="pagination"><a href="#">1</a><a href="#">2</a><a href="#">3</a><a href="#">4</a></nav><select name="quantity"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<form><label for="sz">Size</label><select id="sz" name="size"><option value="">Select a size</option>
+<option value="11">UK 11</option><option value="12">UK 12</option><option value="13">UK 13</option></select>
+<button type="button" id="buy">Add to bag</button></form>
+<script>document.getElementById('sz').addEventListener('change', e => {
+  const b = document.getElementById('buy');
+  if (e.target.value === '12') { b.disabled = true; b.textContent = 'Out of stock'; }
+  else { b.disabled = false; b.textContent = 'Add to bag'; } });</script></body></html>

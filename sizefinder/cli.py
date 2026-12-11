@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import sys
 
 from .config import Settings
@@ -25,7 +26,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--country", default=None, help="Google country code, default uk")
     p.add_argument("--url", action="append", dest="urls", help="check this product page instead of searching (repeatable)")
     p.add_argument("--all", action="store_true", help="also list shops that don't have it")
-    p.add_argument("--browser", action="store_true", help="retry bot-blocked pages with headless Chromium")
+    p.add_argument("--no-browser", action="store_true",
+                   help="don't open pages in Edge/Chrome to check the size picker (faster, fewer answers)")
+    p.add_argument("--show-browser", action="store_true", help="show the browser window while it checks (for troubleshooting)")
     p.add_argument("--recheck-blocked", action="store_true",
                    help="try shops again even if they refused automated checks in the last 7 days")
     p.add_argument("--serve", action="store_true", help="start the web UI instead")
@@ -42,8 +45,10 @@ def main(argv: list[str] | None = None) -> None:
         p.error("product and --size are required (or use --serve)")
 
     s = Settings.from_env()
-    if a.browser:
-        s.use_browser = True
+    if a.no_browser:
+        s.use_browser = "off"
+    if a.show_browser:
+        os.environ["SIZEFINDER_SHOW_BROWSER"] = "1"
     s.recheck_blocked = a.recheck_blocked
     dept = normalize_department(a.dept) if a.dept else normalize_department(a.product)
     if a.dept and not dept:

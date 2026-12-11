@@ -8,6 +8,7 @@ from typing import AsyncIterator
 
 from . import fetch
 from .blocklist import DEFAULT_PATH, Blocklist
+from .browser_check import BrowserChecker, browser_available
 from .checker import Context, check_shop
 from .config import Settings
 from .models import Candidate, Query, Result, Stock
@@ -28,7 +29,12 @@ def group_by_shop(cands: list[Candidate]) -> list[list[Candidate]]:
 
 async def run(q: Query, settings: Settings, urls: list[str] | None = None) -> AsyncIterator[dict]:
     """Yield progress events: status, candidates, result (one per product checked), done."""
-    browser = fetch.Browser() if settings.use_browser else None
+    browser = None
+    if settings.use_browser != "off":
+        if browser_available():
+            browser = BrowserChecker(concurrency=3)
+        elif settings.use_browser == "on":
+            yield {"type": "status", "message": "Browser checks are on but Playwright isn't installed (see README)."}
     blocklist = Blocklist(settings.blocklist_path or DEFAULT_PATH, ignore=settings.recheck_blocked)
     ai = None
     if settings.anthropic_enabled:
@@ -71,6 +77,8 @@ async def run(q: Query, settings: Settings, urls: list[str] | None = None) -> As
             for fut in asyncio.as_completed([one(g) for g in groups]):
                 for r in sorted(await fut, key=lambda r: RANK[r.status]):
                     yield {"type": "result", **r.to_dict()}
+            if browser and browser.unavailable_reason:
+                yield {"type": "status", "message": f"Browser checks skipped: {browser.unavailable_reason}."}
             yield {"type": "done"}
         finally:
             blocklist.save()

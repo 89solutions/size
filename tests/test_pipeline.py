@@ -75,7 +75,7 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setattr(fetch, "make_client",
                         lambda timeout=20: httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=True))
     return Settings(serpapi_key="test", anthropic_enabled=False, llm_model="x", country="uk",
-                    concurrency=4, use_browser=False, blocklist_path=tmp_path / "blocked.json")
+                    concurrency=4, use_browser="off", blocklist_path=tmp_path / "blocked.json")
 
 
 async def test_end_to_end(settings):

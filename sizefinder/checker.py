@@ -8,6 +8,7 @@ import httpx
 
 from . import fetch
 from .blocklist import Blocklist
+from .browser_check import BrowserChecker, BrowserOutcome
 from .extractors import ProductInfo, shopify, structured
 from .matching import DEPT_LABEL, colour_matches, department_matches, product_score, size_matches
 from .models import Candidate, Query, Result, Stock
@@ -21,7 +22,7 @@ MAX_SHOPIFY_PRODUCTS = 6
 
 
 class Context:
-    def __init__(self, client: httpx.AsyncClient, browser: fetch.Browser | None, ai=None,
+    def __init__(self, client: httpx.AsyncClient, browser: BrowserChecker | None, ai=None,
                  blocklist: Blocklist | None = None):
         self.client = client
         self.browser = browser
@@ -104,9 +105,25 @@ async def _get_page(ctx: Context, url: str) -> fetch.Page | None:
     except httpx.HTTPError as e:
         log.debug("fetch %s failed: %s", url, e)
         page = None
-    if (page is None or fetch.looks_blocked(page)) and ctx.browser:
-        page = await ctx.browser.get(url) or page
     return page
+
+
+def _from_browser(o: BrowserOutcome, cand: Candidate, shop: str, q: Query) -> Result | None:
+    """Turn a browser check into a result, or None if it couldn't decide."""
+    if o.status is None:
+        return None
+    texts = (o.title, o.url, cand.title)
+    if product_score(q.product, *texts) < MIN_PRODUCT_SCORE:
+        return Result(o.url, shop, Stock.NOT_FOUND, o.title, cand.price, method="browser",
+                      detail="page doesn't look like this product")
+    if q.department and department_matches(q.department, " ".join(t for t in texts if t)) is False:
+        return Result(o.url, shop, Stock.NOT_FOUND, o.title, cand.price, method="browser",
+                      detail=f"not a {DEPT_LABEL[q.department]} listing")
+    colour = colour_matches(q.colour, *texts) if q.colour else True
+    detail = o.detail if colour else f"{o.detail} (colour not confirmed: check it's {q.colour})"
+    title = (cand.title or o.title.split(" | ")[0]).strip()
+    return Result(o.url, shop, o.status, title, cand.price, method="browser", detail=detail,
+                  colour_confirmed=True if colour else None, sizes_in_stock=o.sizes_in_stock)
 
 
 async def _check_shopify(ctx: Context, base: str, urls: list[str], q: Query, shop: str) -> list[Result]:
@@ -176,25 +193,49 @@ async def check_shop(ctx: Context, cands: list[Candidate], q: Query) -> list[Res
                                   detail=f"page didn't load (HTTP {page.status})"))
             continue
         info = structured.from_woocommerce(page.text, page.url) or structured.from_jsonld(page.text, page.url)
+        r: Result | None = None
         if info and info.variants:
             if product_score(q.product, info.title, info.extra_text, page.url) < MIN_PRODUCT_SCORE:
                 results.append(Result(page.url, shop, Stock.NOT_FOUND, info.title, detail="different product"))
-            else:
-                r = evaluate(info, q, shop)
-                r.price = r.price or cand.price
+                continue
+            r = evaluate(info, q, shop)
+            r.price = r.price or cand.price
+            if r.status is not Stock.UNKNOWN:
                 results.append(r)
-            continue
+                continue
+
+        # No usable stock data in the page source: look at it in a real browser,
+        # where the size picker has been drawn by the shop's scripts.
+        html = page.text
+        note = ""
+        if ctx.browser:
+            outcome = await ctx.browser.check(page.url, q)
+            if outcome is not None:
+                if outcome.blocked:
+                    results.extend(_check_yourself([cand], shop, q, outcome.detail))
+                    continue
+                html = outcome.html or html
+                note = outcome.detail
+                br = _from_browser(outcome, cand, shop, q)
+                if br is not None:
+                    results.append(br)
+                    continue
+
         if ctx.ai:
-            data = await ctx.ai.read(page.text, page.url, q)
+            data = await ctx.ai.read(html, page.url, q)
             if data:
                 r = _from_ai(data, page.url, shop, q)
                 r.price = r.price or cand.price
                 results.append(r)
                 continue
-        if info:
-            r = evaluate(info, q, shop)
-        else:
-            r = Result(page.url, shop, Stock.UNKNOWN, cand.title, cand.price,
-                       detail="no machine-readable stock data (set ANTHROPIC_API_KEY to read it with AI)")
+        if r is None:
+            r = evaluate(info, q, shop) if info else Result(page.url, shop, Stock.UNKNOWN, cand.title, cand.price)
+        if r.status is Stock.UNKNOWN:
+            hints = [note] if note else []
+            if not ctx.browser:
+                hints.append("install browser support to check the size picker")
+            if not ctx.ai:
+                hints.append("or set ANTHROPIC_API_KEY to read the page with AI")
+            r.detail = "; ".join(filter(None, [r.detail or "no stock data in the page", *hints]))
         results.append(r)
     return results

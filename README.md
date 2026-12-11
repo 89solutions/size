@@ -27,7 +27,7 @@ python3 -m venv .venv && . .venv/bin/activate
 ```
 
 ```bash
-pip install -e ".[ai,dev]"
+pip install -e ".[ai]"
 ```
 
 ```bash
@@ -37,7 +37,7 @@ cp .env.example .env
 Then fill in `.env`:
 
 - `SERPAPI_KEY` (**required** for searching): a key from [serpapi.com](https://serpapi.com). The free tier is 100 searches a month, and one app search uses about 5 of them (Shopping, organic, and 3 "all stores" lookups). Lower `immersive_lookups` in `sizefinder/config.py` to use fewer.
-- `ANTHROPIC_API_KEY` (optional): lets Claude read pages that have no machine-readable stock data. Without it, those shops show as "couldn't confirm" with a link to check by hand.
+- `ANTHROPIC_API_KEY` (optional): lets Claude read pages that neither the published stock data nor the browser check could settle. Without it, those shops show as "couldn't confirm" with a link to check by hand.
 
 ## Use
 
@@ -67,23 +67,34 @@ Some retailers refuse automated requests. Those shops appear under **Check these
 
 The app remembers each refusal for 7 days (in `blocked_shops.json`, inside a `.sizefinder` folder in your user folder) and doesn't ask that shop again in that time. Later searches go straight to the shops that answer. To try them all again, tick **Recheck shops that blocked earlier searches** in the web page, or pass `--recheck-blocked` on the command line.
 
-### Optional: real-browser retry
+### Browser size checks
 
-Some retailers (often those behind Cloudflare) refuse plain HTTP requests. Install Playwright to retry them with a headless browser:
+Many shops draw their size picker with JavaScript, so their stock isn't in the page the app downloads. For those shops the app opens the page in a real browser, finds the size picker (a dropdown, a row of buttons or radio options) and reads it:
 
-```bash
-pip install -e ".[browser]" && playwright install chromium
-```
+- your size is greyed out, crossed out, disabled or marked "sold out": **sold out**
+- your size is selectable and the page marks other sizes unavailable: **in stock**
+- the page doesn't mark stock at all: it selects your size and checks whether "Add to bag" works or an out-of-stock message appears
 
-Then pass `--browser`, or set `SIZEFINDER_BROWSER=1`.
+It accepts cookie banners and skips images to stay quick, at about 3–8 seconds per page and three pages at a time. It only runs for shops whose stock couldn't be read any other way. If it still can't tell and `ANTHROPIC_API_KEY` is set, Claude reads the page as the browser drew it.
+
+On Windows it uses the **Microsoft Edge** already on your PC, so nothing extra needs downloading. On a computer without Edge or Chrome, run `playwright install chromium` once.
+
+- `--no-browser` (or `SIZEFINDER_BROWSER=off` in `.env`) turns it off.
+- `--show-browser` shows the browser window while it works, which is handy for seeing why a shop came back wrong.
+
+It's an ordinary browser, so shops that refuse automated visitors still refuse it. Those stay in "Check these yourself".
 
 ## Tests
+
+```bash
+pip install -e ".[dev]"
+```
 
 ```bash
 pytest
 ```
 
-The tests run offline against fake SerpAPI responses and fake Shopify, JSON-LD, WooCommerce and blocked shops.
+The tests run offline against fake SerpAPI responses and fake Shopify, JSON-LD, WooCommerce and blocked shops. The browser tests open sample size-picker pages from `tests/fixtures/browser` in a real browser, and are skipped if none is available.
 
 ## Layout
 
@@ -92,6 +103,7 @@ sizefinder/
   search.py        Google search via SerpAPI -> candidate product URLs
   checker.py       per-shop logic: pick extractor, decide in-stock / sold out / not offered
   extractors/      shopify.py, structured.py (JSON-LD + WooCommerce), ai.py (Claude fallback)
+  browser_check.py opens a page in Edge/Chrome and reads or clicks the size picker
   matching.py      size / colour / product-name matching
   pipeline.py      runs shops concurrently and streams results
   cli.py, web.py, static/index.html

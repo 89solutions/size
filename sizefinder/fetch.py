@@ -1,4 +1,4 @@
-"""HTTP fetching with browser-like headers and an optional headless-browser fallback."""
+"""Plain HTTP fetching of shop pages and JSON endpoints."""
 from __future__ import annotations
 
 import logging
@@ -67,35 +67,3 @@ def looks_blocked(page: Page) -> bool:
         return False
     low = page.text[:20_000].lower()
     return any(m in low for m in _BLOCK_PAGE_MARKERS)
-
-
-class Browser:
-    """Lazily started headless Chromium used only for pages that block plain HTTP."""
-
-    def __init__(self) -> None:
-        self._pw = None
-        self._browser = None
-
-    async def get(self, url: str) -> Page | None:
-        try:
-            if self._browser is None:
-                from playwright.async_api import async_playwright
-                self._pw = await async_playwright().start()
-                self._browser = await self._pw.chromium.launch()
-            ctx = await self._browser.new_context(user_agent=HEADERS["User-Agent"], locale="en-GB")
-            page = await ctx.new_page()
-            try:
-                resp = await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                await page.wait_for_timeout(2500)  # let size pickers render
-                return Page(page.url, resp.status if resp else 0, await page.content())
-            finally:
-                await ctx.close()
-        except Exception as e:  # playwright missing, navigation error, ...
-            log.debug("browser fetch failed for %s: %s", url, e)
-            return None
-
-    async def close(self) -> None:
-        if self._browser:
-            await self._browser.close()
-        if self._pw:
-            await self._pw.stop()
