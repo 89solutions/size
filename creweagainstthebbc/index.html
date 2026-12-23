@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crewe supports the BBC</title>
+<meta name="description" content="Patriots in black balaclavas who back the BBC, vote Labour and want the licence fee paid through Council Tax. The web address is ironic.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c8102e'/%3E%3Cellipse cx='16' cy='17' rx='10' ry='12' fill='%23111'/%3E%3Crect x='9' y='12' width='14' height='7' rx='3.5' fill='%23e8b48f'/%3E%3Ccircle cx='13' cy='15.500' r='1.500'/%3E%3Ccircle cx='19' cy='15.500' r='1.500'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&family=Hammersmith+One&family=Permanent+Marker&display=swap">
+<style>
+:root{color-scheme:light;--red:#c8102e;--deep:#8f0a20;--navy:#12235a;--ink:#161417;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--red);color:var(--ink);font:17px/1.55 Cabin,"Gill Sans",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Hammersmith One","Gill Sans",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.200vw,46px)}h3{font-size:23px}
+p{margin:.6em 0 0;max-width:62ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.band{padding:clamp(44px,6vw,84px) max(5vw,18px)}
+.in{max-width:1180px;margin:auto}
+
+header{color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center;padding:14px max(5vw,18px);max-width:1310px;margin:auto}
+nav b{margin-right:auto;font-size:17px;overflow-wrap:anywhere}
+nav b s{text-decoration-thickness:3px;text-decoration-color:var(--gold)}
+nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-underline-offset:4px}
+.hero{text-align:center;padding:clamp(10px,2vw,26px) 18px 0}
+h1{font-size:clamp(42px,8vw,96px);line-height:1.1}
+h1 del{position:relative;display:inline-block;text-decoration:none;opacity:.99;color:#ffc4cb}
+h1 del svg{position:absolute;left:-5%;top:36%;width:110%;height:40%;overflow:visible}
+h1 ins{display:inline-block;text-decoration:none;font-family:"Permanent Marker","Marker Felt",cursive;color:var(--gold);transform:rotate(-4deg);padding:0 .12em}
+.hero p{margin:14px auto 0;font-size:clamp(18px,2vw,21px);max-width:50ch}
+.scene{display:block;width:100%;height:clamp(290px,40vw,560px);margin-top:18px}
+
+.name{background:var(--gold)}
+.name .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 60px;align-items:center}
+.name p{margin:0;font-size:19px}
+.white{background:#fff}
+.beliefs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 48px;margin-top:38px}
+.beliefs svg{width:92px;height:92px;display:block;margin-bottom:14px}
+
+.tax{background:var(--navy);color:#fff}
+.tax .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px 70px;align-items:center}
+label{display:block;font-weight:700;margin-top:24px}
+.amt{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:22px}
+input{font:inherit;width:120px;height:48px;padding:0 12px;border:0;border-radius:6px;background:#fff;color:var(--ink)}
+small{display:block;font-size:15px;margin-top:20px;color:#d5dcf5;max-width:60ch}
+#bars{display:grid;gap:7px}
+#bars button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:62px minmax(0,1fr) 74px;gap:12px;align-items:center;min-height:44px;padding:0 10px;border-radius:6px}
+#bars button:focus-visible{outline:3px solid var(--gold)}
+#bars i{display:block;height:22px;border-radius:3px;background:#7f93dc}
+#bars em{font-style:normal;text-align:right;font-weight:700}
+#bars [aria-pressed=true]{background:#22367a}
+#bars [aria-pressed=true] i{background:var(--gold)}
+#sum{font-size:21px;margin-top:16px}
+
+dl{margin:32px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 60px}
+dt{font:400 22px/1.2 "Hammersmith One","Gill Sans",sans-serif}
+dd{margin:6px 0 0}
+.join{color:#fff;text-align:center}
+.join p{margin-inline:auto;font-size:19px}
+.btn{display:inline-block;margin-top:26px;padding:15px 30px;border-radius:6px;background:var(--ink);color:#fff;font-weight:700;font-size:19px;text-decoration:none}
+.btn:hover{background:#000}
+footer{background:var(--ink);color:#e6e2e4;padding:28px max(5vw,18px);font-size:15px}
+footer p{margin:4px auto;max-width:1180px}
+@media(max-width:760px){.name .in,.beliefs,.tax .in,dl{grid-template-columns:minmax(0,1fr)}nav b{flex-basis:100%}nav{column-gap:14px}nav a{font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<b>crewe<s>against</s>thebbc.co.uk</b>
+<a href="#believe">What we believe</a><a href="#tax">Council Tax</a><a href="#questions">Questions</a><a href="#join">Join</a>
+</nav>
+<div class="hero">
+<h1>Crewe <del>against<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 25C50 12 120 29 198 11" fill="none" stroke="#161417" stroke-width="8" stroke-linecap="round"/></svg></del> <ins>supports</ins> the&nbsp;BBC</h1>
+<p>We’re patriots from Crewe, Lancashire. We wear black balaclavas, we vote Labour, and we’d like the licence fee added to our Council Tax, please.</p>
+</div>
+<svg class="scene" viewBox="0 0 1400 560" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Four people in black balaclavas sit on a sofa with mugs of tea, under Union Jack bunting, lit by the glow of the television">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#c8102e"/><stop offset="1" stop-color="#8f0a20"/></linearGradient>
+<linearGradient id="sofa" x2="0" y2="1"><stop stop-color="#2b4aa8"/><stop offset="1" stop-color="#1a2f78"/></linearGradient>
+<radialGradient id="glow" cy="1" r=".9"><stop stop-color="#bfe3ff" stop-opacity=".2"/><stop offset="1" stop-color="#bfe3ff" stop-opacity="0"/></radialGradient>
+<pattern id="knit" width="12" height="10" patternUnits="userSpaceOnUse"><path d="M0 2l6 5 6-5" fill="none" stroke="#38343b" stroke-width="2"/></pattern>
+<clipPath id="fc"><path d="M-46 0h92l-46 78z"/></clipPath>
+<symbol id="uj" viewBox="0 0 60 36" preserveAspectRatio="none"><path fill="#12235a" d="M0 0h60v36H0z"/><path d="M0 0l60 36M60 0L0 36" stroke="#fff" stroke-width="7"/><path d="M0 0l60 36M60 0L0 36" stroke="#c8102e" stroke-width="2.500"/><path d="M30 0v36M0 18h60" stroke="#fff" stroke-width="12"/><path d="M30 0v36M0 18h60" stroke="#c8102e" stroke-width="7"/></symbol>
+<g id="flag"><g clip-path="url(#fc)"><use href="#uj" x="-60" y="-8" width="120" height="76"/></g></g>
+<g id="head"><path d="M-66 200C-70 70-48 22 0 22S70 70 66 200C40 222-40 222-66 200z" fill="#19171b"/><path d="M-66 200C-70 70-48 22 0 22S70 70 66 200C40 222-40 222-66 200z" fill="url(#knit)"/><path d="M30 30C62 56 69 110 66 200C58 207 46 211 34 213C48 150 50 80 30 30z" fill="#000" opacity=".4"/></g>
+<g id="mug"><path d="M22 10c26-4 26 34 0 30" fill="none" stroke="#fff" stroke-width="8"/><path d="M-26 0h50v42q0 10-10 10h-30q-10 0-10-10z" fill="#fff"/><path d="M10 0h14v42q0 10-10 10H6q6-20 4-52z" fill="#cbd3e6"/><path d="M-10-12c-10-12 10-18 0-32M8-12c-10-12 10-18 0-32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/></g>
+</defs>
+<rect width="1400" height="560" fill="url(#wall)"/>
+<path d="M0 26Q350 96 700 46T1400 30" fill="none" stroke="#fff" stroke-width="4"/>
+<g id="bunting"></g>
+<!-- lamp and window -->
+<path d="M150 560V300" stroke="#161417" stroke-width="10"/><path d="M100 300l24-86h52l24 86z" fill="#ffd23f"/><path d="M160 214h16l24 86h-34z" fill="#e5a91d"/><path d="M100 300h100l70 260H30z" fill="#ffd23f" opacity=".13"/>
+<g><rect x="1158" y="170" width="190" height="210" fill="#fff"/><rect x="1170" y="182" width="166" height="186" fill="#12235a"/><circle cx="1290" cy="222" r="18" fill="#fff3c4"/><path d="M1170 330l36-34 30 22 40-44 60 52v42h-166z" fill="#0b1535"/><path d="M1170 338h118q22 0 30 20h-148z" fill="#ffd23f"/><path d="M1180 344h20v8h-20zm28 0h20v8h-20zm28 0h20v8h-20z" fill="#12235a"/><path d="M1253 170v210" stroke="#fff" stroke-width="8"/></g>
+<!-- sofa -->
+<rect x="286" y="270" width="828" height="300" rx="46" fill="url(#sofa)"/><path d="M700 280v220" stroke="#152762" stroke-width="5"/>
+<g id="people"></g>
+<rect x="286" y="500" width="828" height="80" fill="#22398c"/><path d="M286 503h828" stroke="#5f7bd6" stroke-width="6"/>
+<path d="M250 570V400q0-42 44-42t44 42v170zM1062 570V400q0-42 44-42t44 42v170z" fill="#2f50b5"/><path d="M314 363q24 9 24 37v170h-22zM1126 363q24 9 24 37v170h-22z" fill="#1a2f78"/>
+<rect width="1400" height="560" fill="url(#glow)"/>
+</svg>
+</header>
+<main>
+<section class="band name"><div class="in"><h2>Yes, we’ve seen our own web address</h2><p>It’s irony. Type in creweagainstthebbc.co.uk expecting an angry mob and you’ll find an angry mob, but on the BBC’s side and already sat down for the news.</p></div></section>
+
+<section class="band white" id="believe"><div class="in"><h2>Hard faces, soft spot for Radio 4</h2>
+<div class="beliefs">
+<div><svg viewBox="0 0 92 92" aria-hidden="true"><path d="M30 6l16 18L64 4" fill="none" stroke="#161417" stroke-width="5"/><rect x="4" y="22" width="84" height="60" rx="9" fill="#c8102e"/><rect x="13" y="31" width="52" height="42" rx="7" fill="#bfe3ff"/><path d="M13 62l52-24v28q0 7-7 7H20q-7 0-7-7z" fill="#8cc4ee"/><circle cx="77" cy="42" r="5" fill="#ffd23f"/><circle cx="77" cy="58" r="5" fill="#fff"/></svg><h3>The BBC is worth it</h3><p>News, drama, children’s telly, local radio, the World Service and the shipping forecast. Paid for by all of us, with no adverts in the middle.</p></div>
+<div><svg viewBox="0 0 92 92" aria-hidden="true"><path d="M8 44L46 10l38 34v40H8z" fill="#12235a"/><path d="M60 22l24 22v40H60z" fill="#0b1638"/><rect x="24" y="42" width="44" height="50" fill="#fff"/><path d="M31 53h30M31 63h30M31 73h18" stroke="#c8102e" stroke-width="5"/></svg><h3>Put it on the Council Tax</h3><p>One bill instead of two. No separate licence to renew, no reminder letters, and nobody at the door asking whether you own a telly.</p></div>
+<div><svg viewBox="0 0 92 92" aria-hidden="true"><rect x="10" y="42" width="72" height="46" fill="#161417"/><path d="M62 42h20v46H62z" fill="#000"/><path d="M26 6h40v42H26z" fill="#fff"/><path d="M36 17l20 20M56 17L36 37" stroke="#c8102e" stroke-width="6"/><path d="M18 48h56" stroke="#5b555e" stroke-width="7"/></svg><h3>Patriots vote Labour</h3><p>We love our country, and we love the things it built together. To us, public broadcasting is as British as the flag, and Labour is how we vote for it.</p></div>
+</div></div></section>
+
+<section class="band tax" id="tax"><div class="in">
+<div><h2>What would it add to your Council Tax?</h2>
+<p>Here’s one way it could work: charge the BBC share by band, in the same proportions as Council Tax. Smaller homes pay less, bigger homes pay more.</p>
+<label for="fee">Yearly amount for a Band D home</label><div class="amt">£ <input id="fee" type="number" inputmode="decimal" min="0" max="999" step="1" value="180"></div>
+<p id="sum" aria-live="polite"></p>
+<small>An illustration, not government policy. The licence fee is currently a separate, flat charge, about £180 a year for colour TV. Band proportions are those used in England; discounts are not included.</small></div>
+<div id="bars" role="group" aria-label="Choose your Council Tax band"></div>
+</div></section>
+
+<section class="band white" id="questions"><div class="in"><h2>Questions we get asked</h2><dl>
+<div><dt>Why the balaclavas?</dt><dd>Have you stood on a platform at Crewe station in January?</dd></div>
+<div><dt>Are you actually against the BBC?</dt><dd>No. We’re against people being against the BBC. It didn’t fit in the address.</dd></div>
+<div><dt>Should I be worried if I see you?</dt><dd>Only if you talk over the shipping forecast.</dd></div>
+<div><dt>Do I still need a TV licence for now?</dt><dd>If you watch live TV or use BBC iPlayer, yes. Putting it on Council Tax is what we want, not what happens today.</dd></div>
+</dl></div></section>
+
+<section class="band join" id="join"><div class="in"><h2>Bring your own balaclava</h2><p>If you love the BBC, vote Labour and own something black and knitted, we’d like to hear from you.</p><a class="btn" href="mailto:hello@creweagainstthebbc.co.uk?subject=I%20support%20the%20BBC">Email the group</a></div></section>
+</main>
+<footer><p>Crewe <s>against</s> supports the BBC. Crewe, Lancashire.</p><p>An independent group of supporters, not run or endorsed by the BBC or the Labour Party.</p></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+$('bunting').innerHTML=[60,185,310,435,560,685,810,935,1060,1185,1310].map(x=>{
+  // follow the string: two joined quadratic curves
+  const t=(x%700)/700,y=x<700?26*(1-t)**2+192*t*(1-t)+46*t*t:46*(1-t)**2-8*t*(1-t)+30*t*t;
+  return `<use href="#flag" transform="translate(${x} ${y})"/>`}).join('');
+$('people').innerHTML=[[425,'#e9b795','#4b6b3c',1,0],[608,'#7a4a2f','#3a2416',0,-22],[792,'#f0c6a8','#3b6ea5',1,-6],[975,'#c68a5e','#3a2416',0,8]].map(([x,skin,eye,mug,dy],i)=>`
+<g transform="translate(${x} ${150+dy})">
+<path d="M-92 420V250Q-90 190-34 180H34Q90 190 92 250V420z" fill="${['#3d3a42','#2c2a30','#45414b','#333037'][i]}"/><path d="M34 180Q90 190 92 250V420H62Q70 260 34 180z" fill="#000" opacity=".3"/>
+<use href="#head"/>
+<rect x="-46" y="82" width="92" height="44" rx="22" fill="${skin}"/>
+<path d="M-34 ${i==1?90:93}q12-7 24 0M10 93q12-7 24 0" stroke="#2a1a12" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="-21" cy="107" rx="12" ry="9" fill="#fff"/><ellipse cx="21" cy="107" rx="12" ry="9" fill="#fff"/><circle cx="-21" cy="109" r="6" fill="${eye}"/><circle cx="21" cy="109" r="6" fill="${eye}"/><circle cx="-19" cy="107" r="2" fill="#fff"/><circle cx="23" cy="107" r="2" fill="#fff"/>
+${mug?`<use href="#mug" y="262"/><path d="M-84 340Q-60 300-24 288M84 340Q60 300 30 292" stroke="#201e23" stroke-width="34" stroke-linecap="round" fill="none"/><circle cx="-26" cy="288" r="17" fill="${skin}"/><circle cx="30" cy="292" r="17" fill="${skin}"/>`
+:i==1?`<use href="#uj" x="-62" y="240" width="124" height="96"/><path d="M-84 330Q-60 306-44 300M84 330Q60 306 44 300" stroke="#1b191d" stroke-width="34" stroke-linecap="round" fill="none"/><circle cx="-42" cy="298" r="17" fill="${skin}"/><circle cx="42" cy="298" r="17" fill="${skin}"/>`
+:`<path d="M-84 330Q-50 300-14 280" stroke="#201e23" stroke-width="34" stroke-linecap="round" fill="none"/><rect x="-14" y="216" width="22" height="78" rx="6" fill="#111" stroke="#77717c" stroke-width="2"/><circle cx="-3" cy="230" r="4" fill="#c8102e"/><path d="M-7 242h8M-7 250h8M-7 258h8" stroke="#ddd" stroke-width="3"/><circle cx="-6" cy="282" r="17" fill="${skin}"/>`}
+</g>`).join('');
+
+const bands=[['A',6],['B',7],['C',8],['D',9],['E',11],['F',13],['G',15],['H',18]];
+let pick='B';
+const gbp=n=>'£'+n.toFixed(n%1?2:0);
+$('bars').innerHTML=bands.map(([b,n])=>`<button type="button" data-b="${b}"><span>Band ${b}</span><span><i style="width:${n/18*100}%"></i></span><em></em></button>`).join('');
+function draw(){
+  const fee=Math.min(999,Math.max(0,+$('fee').value||0));
+  bands.forEach(([b,n],i)=>{
+    const el=$('bars').children[i],year=Math.round(fee*n/9*100)/100;
+    el.setAttribute('aria-pressed',b===pick);
+    el.querySelector('em').textContent=gbp(year);
+    if(b===pick)$('sum').textContent=`Band ${b}: ${gbp(year)} a year, or about £${(year/12).toFixed(2)} a month.`;
+  });
+}
+$('bars').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.b;draw()}};
+$('fee').oninput=draw;
+draw();
+}
+</script>
+</body>
+</html>
