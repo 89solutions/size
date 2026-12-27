@@ -108,3 +108,7 @@ sizefinder/
   pipeline.py      runs shops concurrently and streams results
   cli.py, web.py, static/index.html
 ```
+
+## Also in this repository
+
+[`bsl/`](bsl/README.md) is a separate app that listens to speech and shows it in British Sign Language.
