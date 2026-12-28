@@ -1,1 +1,0 @@
-{"type":"module","private":true,"name":"bsl-listener","scripts":{"start":"python3 -m http.server 8080","test":"node --test tests/*.mjs"}}
